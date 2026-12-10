@@ -1,14 +1,17 @@
-"""Empaqueta una base limpia o las skills del kit. No instala ni borra archivos."""
+"""Empaqueta una base limpia o las skills del kit y genera la lista de fábrica.
+
+No instala ni borra archivos."""
 import argparse
 import datetime
 import hashlib
+import json
 from pathlib import Path
 import subprocess
 import zipfile
 
 SKILLS = ("construir-herramienta", "dossier-inicial", "grill-me", "mi-voz",
           "resumen-accionable", "revision-semanal", "session-handoff",
-          "verificar-datos")
+          "verificar-datos", "actualizar")
 CORE = (
     # La guía viaja solo en PDF; su fuente HTML vive en _mantenimiento y no se
     # empaqueta (dos versiones de la misma guía confundían a los clientes).
@@ -23,6 +26,9 @@ CORE = (
 )
 PLUGIN_IDS = ("settings-search", "recent-files-obsidian", "editing-toolbar", "iconic",
               "obsidian-minimal-settings")
+# Archivos que el dueño llena: una actualización nunca los toca.
+OWNER = ("PERFIL.md", "MEMORIA.md", "Proyectos/INDEX.md")
+MANIFEST = "Habilidades/actualizar/fabrica.json"
 FACTORY = {
     "PERFIL.md": "a11a045dc3672de13873b5b0062fdb8ddb4ab4184b26816e71fd43fe93718c27",
     "MEMORIA.md": "8109efd453041f05a5644936ccbde4966e0f95a9bce0e19258766d5fd6e11cfa",
@@ -107,6 +113,45 @@ def kit_files(root):
     return files
 
 
+def huella(data):
+    return hashlib.sha256(data).hexdigest()[:16]
+
+
+def factory_paths(root):
+    """Lo que una actualización puede reemplazar en la copia de un cliente."""
+    paths = [p for p in CORE if p not in OWNER]
+    for name in SKILLS:
+        paths += [p for p in skill_files(root, name) if p != MANIFEST]
+    return sorted(set(paths))
+
+
+def history(root, path):
+    """Huellas de todas las versiones de un archivo que alguna vez estuvieron en git."""
+    commits = subprocess.check_output(
+        ["git", "-C", str(root), "log", "--format=%H", "--", path]).decode().split()
+    hashes = set()
+    for commit in commits:
+        try:
+            hashes.add(huella(subprocess.check_output(
+                ["git", "-C", str(root), "show", f"{commit}:{path}"], stderr=subprocess.DEVNULL)))
+        except subprocess.CalledProcessError:
+            pass  # el commit lo borró
+    return hashes
+
+
+def manifest(root):
+    root = Path(root).resolve()
+    files = {}
+    for path in factory_paths(root):
+        actual = huella(read_file(root, path))
+        files[path] = {"huella": actual, "anteriores": sorted(history(root, path) - {actual})}
+    return {"formato": 1, "archivos": files}
+
+
+def manifest_text(root):
+    return json.dumps(manifest(root), ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+
+
 def write_zip(destination, files, prefix):
     # 'x' evita sobrescribir una entrega previa; valida todo antes de escribir.
     if destination.exists():
@@ -140,11 +185,15 @@ def build(root, output, mode):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("modo", choices=("kit", "skills"))
+    parser.add_argument("modo", choices=("kit", "skills", "manifiesto"))
     parser.add_argument("salida", type=Path, nargs="?",
                         help="Carpeta nueva; por defecto Entregas/<fecha>/<kit|habilidades>")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
+    if args.modo == "manifiesto":
+        (root / MANIFEST).write_text(manifest_text(root), encoding="utf-8")
+        print(root / MANIFEST)
+        raise SystemExit(0)
     salida = args.salida or (root / "Entregas" / datetime.date.today().isoformat()
                              / ("kit" if args.modo == "kit" else "habilidades"))
     try:

@@ -152,6 +152,11 @@ olvidado. Ponla en tu calendario. La primera de cada mes te recuerda el respaldo
 No. **Todo vive en los archivos de esta carpeta.** Abre una conversación nueva
 cuando quieras; solo ten **seleccionada la carpeta `Mi Asistente`** al empezar.
 
+**"¿Cómo tengo la versión nueva?"**
+Dile a tu asistente **«actualiza mi asistente»**. Te muestra qué cambia y espera tu
+sí. Solo cambia las reglas y habilidades de fábrica: tus notas, proyectos, perfil y
+lo que tú editaste no se tocan, y lo que reemplaza queda respaldado.
+
 **"¿Por qué se me acaba el límite de uso tan rápido?"**
 Lo que más consume es una conversación larga: cada mensaje arrastra todo lo
 anterior. Usa una conversación por asunto y, cuando se alargue, di «déjalo listo
@@ -215,6 +220,10 @@ trabaja mejor desde la computadora.
 Nunca entregues a un cliente una copia con proyectos, perfil o historial de otra
 persona. La entrega limpia y los paquetes se preparan con
 [la guía de mantenimiento](Habilidades/_mantenimiento/README.md).
+
+Antes de publicar cambios en `main`, regenera la lista de fábrica con
+`python3 Habilidades/_mantenimiento/preparar.py manifiesto`; las pruebas fallan si
+quedó vieja. Es lo que permite que los clientes actualicen sin perder lo suyo.
 
 ### Lista del consultor para la sesión 0 (instalación)
 

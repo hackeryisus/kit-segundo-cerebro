@@ -1,0 +1,280 @@
+{
+ "archivos": {
+  ".gitignore": {
+   "anteriores": [
+    "3a9b8d13ab840627",
+    "4f30f131a057fc98",
+    "80b5378211885a83",
+    "985c61e0f3879f07",
+    "cf237c7aff44efbe",
+    "e11bc8ca3a361db0"
+   ],
+   "huella": "4fd52428f54528d1"
+  },
+  ".obsidian/snippets/lectura.css": {
+   "anteriores": [
+    "02fce6b9c04b687b",
+    "af15c1a157483ae9"
+   ],
+   "huella": "4a9e4186b34563a3"
+  },
+  "AGENTS.md": {
+   "anteriores": [
+    "10d907835f49e86b",
+    "1142c50bca982016",
+    "2e37d636dd963b93",
+    "344b5660da2b0075",
+    "56af41a765a83851",
+    "649ce042ad3cde7c",
+    "6597e27561056c19",
+    "6c629d73902e1dd6",
+    "6dd5215341602382",
+    "72dda9f305402142",
+    "8754dab963d88f66",
+    "bd2581cc52bc729e",
+    "ce74b1fcb87de1d3",
+    "d52bf6bca25b1f26"
+   ],
+   "huella": "b3969cbbf638da04"
+  },
+  "CLAUDE.md": {
+   "anteriores": [
+    "145262c50ae86a79",
+    "18ed7bcdf6c80fda",
+    "18ffcdcd9c6dae0c",
+    "2ebc192a85af006f",
+    "35ed6bf0720b26be",
+    "3b1209839f28a0eb",
+    "4636a40d06f34add",
+    "794ce81b7191358a",
+    "81f0ff41a22bdf9f",
+    "d3f8e64822ec5c91",
+    "de03061d485e3fef",
+    "f3012daa417b4f24",
+    "ffa7c3c9257bc64e"
+   ],
+   "huella": "f6ca5e2735bd7897"
+  },
+  "Entrada/README.md": {
+   "anteriores": [],
+   "huella": "c73d702b92ee6441"
+  },
+  "GUIA-DE-INICIO.pdf": {
+   "anteriores": [
+    "0768a645afbc00ff",
+    "107b2e80a1f268f6",
+    "500a6ba343ad6fae",
+    "6aa3e866a70a622e",
+    "7357299e6f87db15",
+    "76d4a99a83fa5c72",
+    "9e10a39db3f10a69",
+    "aa59ca8ab341fb18",
+    "c7be9d51c25df708",
+    "c97c86c8af21172f"
+   ],
+   "huella": "f2ff2768757c2885"
+  },
+  "Habilidades/actualizar/SKILL.md": {
+   "anteriores": [],
+   "huella": "fe286fae1c31ee3f"
+  },
+  "Habilidades/actualizar/actualizar.py": {
+   "anteriores": [],
+   "huella": "37502903194d8cd8"
+  },
+  "Habilidades/arranque.md": {
+   "anteriores": [
+    "1689361154a4da14",
+    "4d6fc831a9605ebf",
+    "6f43fc10e8c42269",
+    "7bc92fc20fec780f",
+    "7dab1273e4e8a5e5",
+    "9a111bdbd6cf608d"
+   ],
+   "huella": "e6479ac0159d6c79"
+  },
+  "Habilidades/colecciones.md": {
+   "anteriores": [
+    "6c22a1dbcc125d12"
+   ],
+   "huella": "0745acf9ccd36883"
+  },
+  "Habilidades/construir-herramienta/LEEME-plantilla.md": {
+   "anteriores": [],
+   "huella": "bd573e6033da2053"
+  },
+  "Habilidades/construir-herramienta/SKILL.md": {
+   "anteriores": [
+    "2864ac4bf07c34dd",
+    "4a561307773e81e8",
+    "6b047835396377a4"
+   ],
+   "huella": "6b669f0be35467fe"
+  },
+  "Habilidades/construir-herramienta/gitignore-plantilla": {
+   "anteriores": [],
+   "huella": "5b9731c163efb444"
+  },
+  "Habilidades/dossier-inicial/SKILL.md": {
+   "anteriores": [
+    "1fbf1248205b3e60",
+    "3384911fe776a88a",
+    "464568b4b4e78f7e",
+    "5bc13773c61efd64",
+    "5bd020c645daf7e8",
+    "73c3b0e21d609475",
+    "85d68bab4db440ff",
+    "d1d1064be8330454",
+    "ecdc2bdb4ea68409",
+    "f5af544aa0e3c9b1"
+   ],
+   "huella": "63798d3d2196b1fc"
+  },
+  "Habilidades/grill-me/SKILL.md": {
+   "anteriores": [
+    "0d3b0c6df8049469",
+    "16eb17066ebbacb2",
+    "40dd79862da485b7",
+    "546d98d825e27d8e",
+    "82e6d144e48c579b",
+    "8cdeac56629cb2a8",
+    "a68f21defae44d0f",
+    "f017c58b81312abe",
+    "fa4cbe224f28dec6"
+   ],
+   "huella": "7306e172cbb6f8b2"
+  },
+  "Habilidades/mantenimiento.md": {
+   "anteriores": [
+    "0625b483f3cfdac4",
+    "a04ec3a5378b2f79",
+    "b177a6e2774eab4a"
+   ],
+   "huella": "f3baddd137b02a17"
+  },
+  "Habilidades/mi-voz/SKILL.md": {
+   "anteriores": [
+    "094dcbd93aaafc4d",
+    "1c3329d242f064fb",
+    "2f5648ba2d90c26e",
+    "6659f3a878cb1084",
+    "713ec8a23b3ed965",
+    "abc6749b5a6d26f5",
+    "c6ce51a48c0a1b8c",
+    "c8da0dae3529ad0f",
+    "f16d21d508b8d594"
+   ],
+   "huella": "9a22405c48e0fb04"
+  },
+  "Habilidades/resumen-accionable/SKILL.md": {
+   "anteriores": [
+    "40258c3c336b7f14",
+    "71164e64cdb3df0f",
+    "71ea427e1e274264",
+    "a25831c6c139b963",
+    "c3389390c612fe70"
+   ],
+   "huella": "75d801161b0277be"
+  },
+  "Habilidades/revision-semanal/SKILL.md": {
+   "anteriores": [
+    "0c5086b78b3a5a8c",
+    "12b8eea3285ebf41",
+    "33fa71186ebaeee7",
+    "771f282693b9968b",
+    "7732774c5fbc6a7c",
+    "823666d552ae3148",
+    "a2274c4cd161b6b5",
+    "a56cc9448be2b0a1",
+    "b2874786b6a6294a",
+    "b6390e3961fede80",
+    "c45623fdca233e40",
+    "e99275a28eabf58d",
+    "f40bdce0b9188781",
+    "f7c777604c247373"
+   ],
+   "huella": "a981bb3bf05ac83b"
+  },
+  "Habilidades/segunda-opinion.md": {
+   "anteriores": [
+    "a5e983067cc22b04",
+    "c1aed3c5dce675d3"
+   ],
+   "huella": "341f9d082c19825d"
+  },
+  "Habilidades/session-handoff/SKILL.md": {
+   "anteriores": [
+    "2f1302373fdf42be",
+    "32f42e3fab7227c3",
+    "c8155b7bc0e22afa",
+    "c8f4542d15adb38f",
+    "d38e01115bb0f752",
+    "e584036ebcb5eea4",
+    "e76f0121cd539758",
+    "f8775fa29ce72ba6"
+   ],
+   "huella": "2fa31a9485b21677"
+  },
+  "Habilidades/verificar-datos/SKILL.md": {
+   "anteriores": [
+    "17d4d0a842e93619"
+   ],
+   "huella": "9e659264a45f0486"
+  },
+  "Habilidades/verificar-datos/revisar_excel.py": {
+   "anteriores": [
+    "546169a240fdada3"
+   ],
+   "huella": "40c446b5e107f37f"
+  },
+  "LICENSE": {
+   "anteriores": [],
+   "huella": "69ca502135d7357a"
+  },
+  "Plantillas/dossier-template.md": {
+   "anteriores": [
+    "aa84d131b53a8826"
+   ],
+   "huella": "2931ae21241ce8b0"
+  },
+  "Plantillas/formato.md": {
+   "anteriores": [],
+   "huella": "b60620a6e0e64876"
+  },
+  "Plantillas/politica-uso-ia-template.md": {
+   "anteriores": [],
+   "huella": "d0a7de0b8ad38790"
+  },
+  "Plantillas/project-index-template.md": {
+   "anteriores": [
+    "11e46527074f58ba",
+    "356a522f0e8fa9ee",
+    "c36220675b8d4e69",
+    "df4b5ec9d704e6ef",
+    "ec601b29f9a501ed"
+   ],
+   "huella": "5db56c89b8b91ee4"
+  },
+  "README.md": {
+   "anteriores": [
+    "098cefcb73a0754e",
+    "16097540a309cd4a",
+    "302ecacd52f4944f",
+    "314b6fc55e2bc897",
+    "3345ffdfcc90518b",
+    "394154324a153fc6",
+    "50c89750ac039dde",
+    "6a6f4d411510eca9",
+    "8146c6834cc39287",
+    "b51ad9c5d3f9396d",
+    "bfa2c0b33c1129ec",
+    "d4bf0182d6d85fce",
+    "e02b92493a18ab3e",
+    "f83187f5ffbf5fb5",
+    "f8c48cd8cd41fb8f"
+   ],
+   "huella": "8742b4c863b10d07"
+  }
+ },
+ "formato": 1
+}

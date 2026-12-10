@@ -132,7 +132,7 @@ Antes de crear, busca si ya existe. Fechas relativas → `YYYY-MM-DD` con la fec
 
 | Intención | Archivo |
 |---|---|
-| Inicio o cambio de aplicación | `Habilidades/arranque.md` |
+| Inicio o cambio de aplicación · «actualiza mi asistente» | `Habilidades/arranque.md` · `Habilidades/actualizar/SKILL.md` |
 | Crear, renombrar o archivar una colección o un elemento | `Habilidades/colecciones.md` |
 | Procesar Entrada, limpiar MEMORIA, archivos al cerrar, crear una habilidad | `Habilidades/mantenimiento.md` |
 | Dossier o diagnóstico del negocio | `Habilidades/dossier-inicial/SKILL.md` |
