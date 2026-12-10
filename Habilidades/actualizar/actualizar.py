@@ -34,6 +34,8 @@ DEL_DUENO = {"PERFIL.md", "MEMORIA.md"}
 CARPETAS_DE_FABRICA = {"Habilidades", "Plantillas"}
 RUTAS_DE_FABRICA = {"Entrada/README.md"}
 PREFIJOS_DE_FABRICA = (".obsidian/snippets/",)
+REGLAS = ("AGENTS.md", "CLAUDE.md")
+SECCION_MAPA = "## Mapa de carpetas"
 
 
 class Falla(Exception):
@@ -50,6 +52,47 @@ def ruta_segura(texto):
             or "\\" in texto or ":" in texto:
         raise Falla(f"la lista de fábrica trae una ruta inválida: {texto!r}")
     return p
+
+
+def _filas_del_mapa(lineas):
+    """Índices de las filas de la tabla del mapa (sin encabezado ni separador)."""
+    dentro_mapa, filas = False, []
+    for i, linea in enumerate(lineas):
+        if linea.startswith("## "):
+            dentro_mapa = linea.strip() == SECCION_MAPA
+        elif dentro_mapa and linea.startswith("|"):
+            filas.append(i)
+    return filas[2:]
+
+
+def _papel(fila):
+    return fila.strip().strip("|").split("|")[0].strip()
+
+
+def sin_mapa(datos):
+    """AGENTS.md sin las filas del mapa, que la sesión 0 personaliza con los nombres reales."""
+    try:
+        lineas = datos.decode("utf-8").splitlines(keepends=True)
+    except UnicodeDecodeError:
+        return datos
+    quitar = set(_filas_del_mapa(lineas))
+    return "".join(l for i, l in enumerate(lineas) if i not in quitar).encode("utf-8")
+
+
+def fusionar_mapa(local, nuevo):
+    """Las reglas nuevas con las filas del mapa del dueño; los papeles nuevos se agregan."""
+    loc = local.decode("utf-8").splitlines(keepends=True)
+    nue = nuevo.decode("utf-8").splitlines(keepends=True)
+    del_dueno = {_papel(loc[i]): loc[i] for i in _filas_del_mapa(loc)}
+    filas = _filas_del_mapa(nue)
+    if not filas:
+        return nuevo
+    papeles_nuevos = {_papel(nue[i]) for i in filas}
+    for i in filas:
+        nue[i] = del_dueno.get(_papel(nue[i]), nue[i])
+    extra = [f for p, f in del_dueno.items() if p not in papeles_nuevos]
+    nue[filas[-1] + 1:filas[-1] + 1] = extra
+    return "".join(nue).encode("utf-8")
 
 
 def de_fabrica(texto):
@@ -149,7 +192,8 @@ def cargar_lista(nueva):
             raise Falla(f"la lista de fábrica incluye {ruta}, que no es de fábrica; no se usó")
         if not (isinstance(info, dict) and isinstance(info.get("huella"), str)
                 and isinstance(info.get("anteriores"), list)
-                and all(isinstance(x, str) for x in info["anteriores"])):
+                and all(isinstance(x, str) for x in info["anteriores"])
+                and all(isinstance(x, str) for x in info.get("anteriores_sin_mapa", []))):
             raise Falla(f"la lista de fábrica está dañada en {ruta}")
     return archivos
 
@@ -170,8 +214,8 @@ def estado(destino):
 
 
 def planear(kit, nueva, archivos):
-    plan = {"nuevo": [], "igual": [], "reemplazar": [], "editado": [], "falta_en_nueva": [],
-            "carpeta_ausente": []}
+    plan = {"nuevo": [], "igual": [], "reemplazar": [], "fusionar": [], "editado": [],
+            "falta_en_nueva": [], "carpeta_ausente": []}
     visto = {}
     for ruta, info in sorted(archivos.items()):
         datos_nuevos = leer(nueva / ruta)
@@ -195,6 +239,13 @@ def planear(kit, nueva, archivos):
             plan["igual"].append(ruta)
         elif actual in info["anteriores"]:
             plan["reemplazar"].append(ruta)
+        elif huella(sin_mapa(destino.read_bytes())) in info.get("anteriores_sin_mapa", []):
+            # Solo cambió el mapa: se actualizan las reglas y se conservan sus filas.
+            local = destino.read_bytes()
+            if fusionar_mapa(local, datos_nuevos) == local:
+                plan["igual"].append(ruta)
+            else:
+                plan["fusionar"].append(ruta)
         else:
             plan["editado"].append(ruta)
     plan["_visto"] = visto
@@ -229,17 +280,21 @@ def aplicar(kit, nueva, plan, trabajo):
     trabajo.mkdir(parents=True, exist_ok=True)
     bitacora = trabajo / "hechos.txt"
     plan["cambio_durante"] = []
-    for tipo, rutas in (("reemplazado", plan["reemplazar"]), ("nuevo", plan["nuevo"])):
+    for tipo, rutas in (("reemplazado", plan["reemplazar"]), ("fusionado", plan["fusionar"]),
+                        ("nuevo", plan["nuevo"])):
         for ruta in rutas:
             destino = dentro(kit, ruta)
             if estado(destino) != plan["_visto"][ruta]:
                 plan["cambio_durante"].append(ruta)  # alguien lo editó tras el plan
                 continue
-            if tipo == "reemplazado":
+            datos = (nueva / ruta).read_bytes()
+            if tipo != "nuevo":
                 copia = respaldo / ruta
                 copia.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(destino, copia)
-            escribir(destino, (nueva / ruta).read_bytes())
+            if tipo == "fusionado":
+                datos = fusionar_mapa(destino.read_bytes(), datos)
+            escribir(destino, datos)
             with open(bitacora, "a", encoding="utf-8") as f:
                 f.write(f"{tipo}\t{ruta}\n")
     for ruta in plan["editado"]:
@@ -255,14 +310,21 @@ def aplicar(kit, nueva, plan, trabajo):
 def reportar(plan, nuevas_hab, aplicado, trabajo, nueva, version):
     n = {k: len(v) for k, v in plan.items() if not k.startswith("_")}
     print(f"Versión nueva: {version}")
+    reglas_sin = [r for r in REGLAS if r in plan["editado"]]
+    if reglas_sin:
+        print(f"ATENCIÓN: las reglas ({', '.join(reglas_sin)}) tienen cambios del dueño y "
+              "NO se actualizan solas. Compáralas con la versión nueva y fusiona con su sí.")
     if aplicado:
-        hechos_r = n["reemplazar"] - sum(r in plan["reemplazar"] for r in plan["cambio_durante"])
+        hechos_r = (n["reemplazar"] + n["fusionar"]
+                    - sum(r not in plan["nuevo"] for r in plan["cambio_durante"]))
         hechos_n = n["nuevo"] - sum(r in plan["nuevo"] for r in plan["cambio_durante"])
         print(f"Se actualizaron {hechos_r} archivos y se agregaron {hechos_n} nuevos.")
     else:
-        print(f"Se actualizarían {n['reemplazar']} archivos y se agregarían {n['nuevo']} nuevos.")
+        print(f"Se actualizarían {n['reemplazar'] + n['fusionar']} archivos y se agregarían "
+              f"{n['nuevo']} nuevos.")
     print(f"Ya estaban al día: {n['igual']}.")
     for titulo, clave in (("Reemplazar (de fábrica, sin cambios del dueño)", "reemplazar"),
+                          ("Reglas nuevas conservando tu mapa de carpetas", "fusionar"),
                           ("Nuevos", "nuevo"),
                           ("Editados por el dueño: NO se tocan", "editado"),
                           ("Su carpeta no existe (¿la renombró el dueño?): NO se crean", "carpeta_ausente"),
@@ -321,7 +383,10 @@ def main():
             aplicar(kit, nueva, plan, trabajo)
         reportar(plan, nuevas_hab, a.aplicar, trabajo, nueva, version)
     except Falla as e:
-        print(f"No se pudo actualizar: {e}. No se cambió nada.")
+        if trabajo is not None and (trabajo / "hechos.txt").exists():
+            print(f"Se detuvo a medias: {e}. Lo que sí se cambió está en {trabajo / 'hechos.txt'}.")
+        else:
+            print(f"No se pudo actualizar: {e}. No se cambió nada.")
         return 2
     except OSError as e:
         print(f"Se detuvo a medias por un error de archivos ({e}).")

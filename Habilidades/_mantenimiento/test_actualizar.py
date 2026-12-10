@@ -172,6 +172,38 @@ class Actualizar(unittest.TestCase):
             self.assertNotEqual(p.returncode, 0)
             self.assertIn("--aplicar va con --nueva", p.stderr)
 
+    def test_reglas_con_mapa_del_dueno_se_fusionan(self):
+        cab = "# Reglas\n{}\n## Mapa de carpetas\n\n| Papel | Carpeta | Contenido |\n|---|---|---|\n"
+        v1 = cab.format("regla vieja") + "| Captura | `Entrada/` | Notas |\n\n## Otra\nfin\n"
+        v2 = (cab.format("regla nueva") + "| Captura | `Entrada/` | Notas |\n"
+              "| Herramientas | `Herramientas/` | Scripts |\n\n## Otra\nfin\n")
+        mio = v1.replace("`Entrada/`", "`Bandeja/`").replace(
+            "| Notas |\n", "| Notas |\n| Clientes | `Clientes/` | Fichas |\n")
+        with tempfile.TemporaryDirectory() as d:
+            nueva, kit = armar(Path(d))
+            escribir(nueva, "AGENTS.md", v2)
+            lista = json.loads((nueva / MANIFEST).read_text())
+            lista["archivos"]["AGENTS.md"] = {
+                "huella": h(v2), "anteriores": [h(v1)],
+                "anteriores_sin_mapa": sorted({hashlib.sha256(actualizar.sin_mapa(x.encode())).hexdigest()[:16]
+                                               for x in (v1, v2)})}
+            escribir(nueva, MANIFEST, json.dumps(lista))
+            escribir(kit, "AGENTS.md", mio)
+            codigo, out = correr(kit, nueva, "--aplicar")
+            self.assertEqual(codigo, 0, out)
+            self.assertIn("conservando tu mapa", out)
+            final = (kit / "AGENTS.md").read_text()
+            self.assertIn("regla nueva", final)
+            self.assertIn("`Bandeja/`", final)
+            self.assertIn("| Clientes | `Clientes/` | Fichas |", final)
+            self.assertIn("| Herramientas |", final)
+            self.assertNotIn("ATENCIÓN", out)
+            codigo, out = correr(kit, nueva)
+            self.assertIn("Se actualizarían 0 archivos y se agregarían 0 nuevos", out)
+            escribir(kit, "AGENTS.md", final + "regla mía\n")
+            codigo, out = correr(kit, nueva)
+            self.assertIn("ATENCIÓN: las reglas (AGENTS.md)", out)
+
     def test_zip_con_carpeta_arriba(self):
         with tempfile.TemporaryDirectory() as d:
             nueva, kit = armar(Path(d))

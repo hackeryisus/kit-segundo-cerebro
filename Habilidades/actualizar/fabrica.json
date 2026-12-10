@@ -35,6 +35,23 @@
     "ce74b1fcb87de1d3",
     "d52bf6bca25b1f26"
    ],
+   "anteriores_sin_mapa": [
+    "08951b6d82cdb170",
+    "1142c50bca982016",
+    "2e37d636dd963b93",
+    "437b0e73d292428b",
+    "439ac8f14eccd509",
+    "4f4c24dc1c698b6c",
+    "5e61b333d7dd7a3e",
+    "6bc3358abfa698bb",
+    "6dd5215341602382",
+    "736d88c759c772aa",
+    "8754dab963d88f66",
+    "c3a1d743fd3d924a",
+    "ce74b1fcb87de1d3",
+    "d23f492e19b66988",
+    "e42b248bdc475691"
+   ],
    "huella": "b3969cbbf638da04"
   },
   "CLAUDE.md": {
@@ -76,15 +93,17 @@
   },
   "Habilidades/actualizar/SKILL.md": {
    "anteriores": [
+    "03b1c2526f416d67",
     "fe286fae1c31ee3f"
    ],
-   "huella": "03b1c2526f416d67"
+   "huella": "0a9dd69e7fd9055d"
   },
   "Habilidades/actualizar/actualizar.py": {
    "anteriores": [
-    "37502903194d8cd8"
+    "37502903194d8cd8",
+    "81ee4fbf6f602531"
    ],
-   "huella": "81ee4fbf6f602531"
+   "huella": "de3f339980897961"
   },
   "Habilidades/arranque.md": {
    "anteriores": [

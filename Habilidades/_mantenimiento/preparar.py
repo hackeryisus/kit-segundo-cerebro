@@ -5,7 +5,11 @@ import argparse
 import datetime
 import hashlib
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "actualizar"))
+from actualizar import sin_mapa  # noqa: E402  (una sola definición del mapa)
 import subprocess
 import zipfile
 
@@ -125,22 +129,22 @@ def factory_paths(root):
     return sorted(set(paths))
 
 
-def history(root, path):
-    """Huellas de todas las versiones de un archivo que alguna vez estuvieron en git."""
+def versions(root, path):
+    """Bytes de todas las versiones de un archivo que alguna vez estuvieron en git."""
     shallow = subprocess.check_output(
         ["git", "-C", str(root), "rev-parse", "--is-shallow-repository"]).decode().strip()
     if shallow == "true":
         raise ValueError("Clon superficial: sin historial completo se perderían huellas viejas")
     commits = subprocess.check_output(
         ["git", "-C", str(root), "log", "--format=%H", "--", path]).decode().split()
-    hashes = set()
+    blobs = []
     for commit in commits:
         try:
-            hashes.add(huella(subprocess.check_output(
-                ["git", "-C", str(root), "show", f"{commit}:{path}"], stderr=subprocess.DEVNULL)))
+            blobs.append(subprocess.check_output(
+                ["git", "-C", str(root), "show", f"{commit}:{path}"], stderr=subprocess.DEVNULL))
         except subprocess.CalledProcessError:
             pass  # el commit lo borró
-    return hashes
+    return blobs
 
 
 def staged(root, path):
@@ -156,12 +160,18 @@ def manifest(root):
         old = {}
     files = {}
     for path in factory_paths(root):
-        actual = huella(staged(root, path))
+        current = staged(root, path)
+        blobs = versions(root, path)
+        actual = huella(current)
         prev = set(old.get(path, {}).get("anteriores", []))
         if old.get(path, {}).get("huella"):
             prev.add(old[path]["huella"])
         files[path] = {"huella": actual,
-                       "anteriores": sorted((history(root, path) | prev) - {actual})}
+                       "anteriores": sorted(({huella(b) for b in blobs} | prev) - {actual})}
+        if path == "AGENTS.md":  # la sesión 0 personaliza su mapa: ver actualizar.sin_mapa
+            files[path]["anteriores_sin_mapa"] = sorted(
+                {huella(sin_mapa(b)) for b in blobs + [current]}
+                | set(old.get(path, {}).get("anteriores_sin_mapa", [])))
     return {"formato": 1, "archivos": files}
 
 

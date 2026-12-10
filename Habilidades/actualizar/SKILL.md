@@ -37,7 +37,8 @@ fábrica, no tú: no muevas ni copies archivos a mano.
      corre ese `actualizar.py` con `--kit .` y `--nueva` apuntando a esa carpeta.
    - Si no puedes correr Python, dilo: la actualización no se hizo. No la hagas a mano.
 2. **Muéstrale el plan en tres líneas:** cuántos archivos se actualizan, cuántos son
-   nuevos y cuáles editó él (esos no se tocan). Pide su sí: cambia las reglas del
+   nuevos y cuáles editó él (esos no se tocan). Si el plan dice «ATENCIÓN: las
+   reglas…», dilo primero: sin el paso 6, el asistente sigue con las reglas viejas. Pide su sí: cambia las reglas del
    asistente.
 3. **Con su sí,** corre la línea «Para aplicar esta misma versión» que dio el plan
    (`--nueva "<ruta>" --aplicar`): instala exactamente lo que él vio, aunque ya haya
@@ -51,7 +52,9 @@ fábrica, no tú: no muevas ni copies archivos a mano.
    enlaces) de habilidades que cambiaron, vuelve a sincronizarlas igual, sin pisar
    las que el dueño personalizó.
 6. **Lo que él editó:** la versión nueva quedó en `.trabajo/actualizacion-<fecha>/propuestos/`.
-   Ofrécele comparar cada archivo en una línea; no lo reemplaces sin su sí.
+   Empieza por `AGENTS.md` o `CLAUDE.md` si aparecen: muéstrale qué cambió en sus
+   reglas y en las de fábrica, y fusiona solo con su sí. Del resto, ofrécele
+   comparar cada archivo en una línea; no lo reemplaces sin su sí.
 7. **Si algo salió mal,** usa `hechos.txt`: regresa cada «reemplazado» desde el
    respaldo y borra cada «nuevo». Así la carpeta queda como estaba.
 
