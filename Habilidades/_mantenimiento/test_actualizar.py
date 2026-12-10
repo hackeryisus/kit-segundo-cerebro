@@ -12,6 +12,8 @@ RAIZ = Path(__file__).resolve().parents[2]
 SCRIPT = RAIZ / "Habilidades" / "actualizar" / "actualizar.py"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from preparar import MANIFEST, manifest_text  # noqa: E402
+sys.path.insert(0, str(SCRIPT.parent))
+import actualizar  # noqa: E402
 
 
 def h(texto):
@@ -37,6 +39,7 @@ def armar(d, archivos_extra=None):
         "Habilidades/vieja/SKILL.md": ("vieja v1", []),
         "Habilidades/nueva/SKILL.md": ("nueva v1", []),
         "Plantillas/formato.md": ("formato v2", ["formato v1"]),
+        "Entrada/README.md": ("entrada v1", []),
     }
     lista = {}
     for ruta, (actual, antes) in fabrica.items():
@@ -74,6 +77,8 @@ class Actualizar(unittest.TestCase):
             self.assertIn("Se actualizarían 1 archivos y se agregarían 1 nuevos", out)
             self.assertIn("Plantillas/formato.md", out)
             self.assertIn("Habilidades nuevas, por instalar según Habilidades/arranque.md: nueva", out)
+            self.assertIn("Entrada/README.md", out)  # carpeta renombrada: no se recrea
+            self.assertIn(f'--nueva "{nueva.resolve()}" --aplicar', out)
 
     def test_aplicar_respalda_y_respeta_al_dueno(self):
         with tempfile.TemporaryDirectory() as d:
@@ -87,9 +92,12 @@ class Actualizar(unittest.TestCase):
             self.assertEqual(leer("PERFIL.md"), "soy el dueño")
             self.assertEqual(leer("Habilidades/mia/SKILL.md"), "mi habilidad")
             self.assertTrue((kit / MANIFEST).is_file())
+            self.assertFalse((kit / "Entrada").exists())
             trabajo = next((kit / ".trabajo").iterdir())
             self.assertEqual((trabajo / "respaldo/AGENTS.md").read_text(), "reglas v1")
             self.assertEqual((trabajo / "propuestos/Plantillas/formato.md").read_text(), "formato v2")
+            self.assertEqual((trabajo / "hechos.txt").read_text().splitlines(),
+                             ["reemplazado\tAGENTS.md", "nuevo\tHabilidades/nueva/SKILL.md"])
             codigo, out = correr(kit, nueva)
             self.assertIn("Se actualizarían 0 archivos y se agregarían 0 nuevos", out)
 
@@ -103,6 +111,66 @@ class Actualizar(unittest.TestCase):
             self.assertIn("ruta inválida", out)
             self.assertEqual(foto(kit), antes)
             self.assertFalse((Path(d) / "fuera.md").exists())
+
+    def test_lista_que_apunta_a_archivos_del_dueno(self):
+        with tempfile.TemporaryDirectory() as d:
+            extra = {"PERFIL.md": {"huella": h("otro"), "anteriores": [h("soy el dueño")]}}
+            nueva, kit = armar(Path(d), extra)
+            escribir(nueva, "PERFIL.md", "otro")
+            antes = foto(kit)
+            codigo, out = correr(kit, nueva, "--aplicar")
+            self.assertEqual(codigo, 2)
+            self.assertIn("no es de fábrica", out)
+            self.assertEqual(foto(kit), antes)
+
+    def test_version_incompleta_no_toca_nada(self):
+        with tempfile.TemporaryDirectory() as d:
+            nueva, kit = armar(Path(d))
+            (nueva / "Habilidades/nueva/SKILL.md").unlink()
+            antes = foto(kit)
+            codigo, out = correr(kit, nueva, "--aplicar")
+            self.assertEqual(codigo, 2)
+            self.assertIn("incompleta o alterada", out)
+            self.assertEqual(foto(kit), antes)
+
+    def test_lista_danada(self):
+        with tempfile.TemporaryDirectory() as d:
+            nueva, kit = armar(Path(d), {"Plantillas/x.md": {"huella": 3}})
+            codigo, out = correr(kit, nueva)
+            self.assertEqual(codigo, 2)
+            self.assertIn("dañada", out)
+
+    def test_carpeta_enlazada_fuera_del_kit(self):
+        with tempfile.TemporaryDirectory() as d:
+            nueva, kit = armar(Path(d))
+            fuera = Path(d) / "fuera"
+            fuera.mkdir()
+            (fuera / "formato.md").write_text("formato v1")
+            for p in (kit / "Plantillas").iterdir():
+                p.unlink()
+            (kit / "Plantillas").rmdir()
+            (kit / "Plantillas").symlink_to(fuera)
+            codigo, out = correr(kit, nueva, "--aplicar")
+            self.assertEqual(codigo, 2)
+            self.assertIn("pasa por un enlace", out)
+            self.assertEqual((fuera / "formato.md").read_text(), "formato v1")
+
+    def test_archivo_editado_despues_del_plan_no_se_pisa(self):
+        with tempfile.TemporaryDirectory() as d:
+            nueva, kit = armar(Path(d))
+            plan = actualizar.planear(kit, nueva, actualizar.cargar_lista(nueva))
+            (kit / "AGENTS.md").write_text("editado justo ahora")
+            actualizar.aplicar(kit, nueva, plan, Path(d) / "trabajo")
+            self.assertEqual((kit / "AGENTS.md").read_text(), "editado justo ahora")
+            self.assertEqual(plan["cambio_durante"], ["AGENTS.md"])
+
+    def test_aplicar_no_acepta_descargar(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, kit = armar(Path(d))
+            p = subprocess.run([sys.executable, "-I", str(SCRIPT), "--kit", str(kit),
+                                "--descargar", "--aplicar"], capture_output=True, text=True)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn("--aplicar va con --nueva", p.stderr)
 
     def test_zip_con_carpeta_arriba(self):
         with tempfile.TemporaryDirectory() as d:

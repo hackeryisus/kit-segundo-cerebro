@@ -7,8 +7,9 @@ Solo usa la biblioteca estándar de Python 3.9+.
 
     python3 actualizar.py --kit "<carpeta de Mi Asistente>" --descargar
     python3 actualizar.py --kit "<carpeta>" --nueva "<ZIP o carpeta de la versión nueva>"
-    python3 actualizar.py --kit "<carpeta>" --nueva "<...>" --aplicar
+    python3 actualizar.py --kit "<carpeta>" --nueva "<la ruta que dio el plan>" --aplicar
 
+--aplicar solo acepta --nueva: se aplica la misma copia que el dueño vio en el plan.
 Código de salida: 0 bien · 2 no se pudo (nada se cambió, o se dice qué sí).
 """
 import argparse
@@ -26,6 +27,13 @@ from pathlib import Path, PurePosixPath
 URL = "https://github.com/hackeryisus/kit-segundo-cerebro/archive/refs/heads/main.zip"
 MANIFEST = "Habilidades/actualizar/fabrica.json"
 DESCARGA_MAX = 200 * 1024 * 1024
+DESCOMPRIMIDO_MAX = 300 * 1024 * 1024
+ENTRADAS_MAX = 5000
+# Lo que una actualización puede tocar, decidido aquí y no por el paquete recibido.
+DEL_DUENO = {"PERFIL.md", "MEMORIA.md"}
+CARPETAS_DE_FABRICA = {"Habilidades", "Plantillas"}
+RUTAS_DE_FABRICA = {"Entrada/README.md"}
+PREFIJOS_DE_FABRICA = (".obsidian/snippets/",)
 
 
 class Falla(Exception):
@@ -44,6 +52,24 @@ def ruta_segura(texto):
     return p
 
 
+def de_fabrica(texto):
+    partes = PurePosixPath(texto).parts
+    if len(partes) == 1:
+        return texto not in DEL_DUENO
+    return (partes[0] in CARPETAS_DE_FABRICA or texto in RUTAS_DE_FABRICA
+            or texto.startswith(PREFIJOS_DE_FABRICA))
+
+
+def dentro(kit, ruta):
+    """La ruta en el kit, si ni ella ni sus carpetas son enlaces que salgan de él."""
+    actual = kit
+    for parte in PurePosixPath(ruta).parts:
+        actual = actual / parte
+        if actual.is_symlink():
+            raise Falla(f"{ruta} pasa por un enlace ({actual.relative_to(kit)}); no se toca")
+    return actual
+
+
 def es_kit(raiz):
     reglas = [raiz / n for n in ("AGENTS.md", "CLAUDE.md") if (raiz / n).is_file()]
     return (raiz / "Habilidades").is_dir() and bool(reglas)
@@ -51,6 +77,8 @@ def es_kit(raiz):
 
 def carpeta_de_trabajo(kit):
     base = kit / ".trabajo"
+    if base.is_symlink():
+        raise Falla(".trabajo/ es un enlace a otra carpeta; no se usa")
     hoy = datetime.date.today().isoformat()
     n = 1
     while True:
@@ -82,7 +110,10 @@ def descargar(destino):
 def extraer(zip_path, destino):
     try:
         with zipfile.ZipFile(zip_path) as z:
-            for info in z.infolist():
+            entradas = z.infolist()
+            if len(entradas) > ENTRADAS_MAX or sum(i.file_size for i in entradas) > DESCOMPRIMIDO_MAX:
+                raise Falla("el ZIP es demasiado grande para ser el kit; no se usó")
+            for info in entradas:
                 if info.filename.strip("/"):
                     ruta_segura(info.filename.rstrip("/"))
                 # Los enlaces simbólicos guardados en el ZIP se saltan.
@@ -91,8 +122,6 @@ def extraer(zip_path, destino):
                 z.extract(info, destino)
     except (zipfile.BadZipFile, OSError) as e:
         raise Falla(f"el ZIP no se pudo abrir ({e})")
-    except Falla:
-        raise Falla("el ZIP trae rutas inválidas; no se usó")
     return destino
 
 
@@ -109,12 +138,19 @@ def raiz_nueva(origen):
 def cargar_lista(nueva):
     try:
         datos = json.loads((nueva / MANIFEST).read_text(encoding="utf-8"))
-        archivos = datos["archivos"]
-        assert datos.get("formato") == 1 and isinstance(archivos, dict)
-    except (OSError, ValueError, KeyError, AssertionError):
+    except (OSError, ValueError):
+        datos = None
+    archivos = datos.get("archivos") if isinstance(datos, dict) else None
+    if not isinstance(archivos, dict) or datos.get("formato") != 1:
         raise Falla("la lista de fábrica de la versión nueva está dañada")
-    for ruta in archivos:
+    for ruta, info in archivos.items():
         ruta_segura(ruta)
+        if not de_fabrica(ruta):
+            raise Falla(f"la lista de fábrica incluye {ruta}, que no es de fábrica; no se usó")
+        if not (isinstance(info, dict) and isinstance(info.get("huella"), str)
+                and isinstance(info.get("anteriores"), list)
+                and all(isinstance(x, str) for x in info["anteriores"])):
+            raise Falla(f"la lista de fábrica está dañada en {ruta}")
     return archivos
 
 
@@ -124,28 +160,44 @@ def leer(ruta):
     return ruta.read_bytes()
 
 
+def estado(destino):
+    """Huella del archivo, None si no existe, o 'otro' si es carpeta o enlace."""
+    if destino.is_symlink() or destino.is_dir():
+        return "otro"
+    if not destino.exists():
+        return None
+    return huella(destino.read_bytes())
+
+
 def planear(kit, nueva, archivos):
-    plan = {"nuevo": [], "igual": [], "reemplazar": [], "editado": [], "falta_en_nueva": []}
+    plan = {"nuevo": [], "igual": [], "reemplazar": [], "editado": [], "falta_en_nueva": [],
+            "carpeta_ausente": []}
+    visto = {}
     for ruta, info in sorted(archivos.items()):
-        fuente = nueva / ruta
-        datos_nuevos = leer(fuente)
+        datos_nuevos = leer(nueva / ruta)
         if datos_nuevos is None or huella(datos_nuevos) != info["huella"]:
             plan["falta_en_nueva"].append(ruta)
             continue
-        destino = kit / ruta
-        if destino.is_symlink() or destino.is_dir():
+        destino = dentro(kit, ruta)
+        actual = visto[ruta] = estado(destino)
+        if actual == "otro":
             plan["editado"].append(ruta)
             continue
-        if not destino.exists():
-            plan["nuevo"].append(ruta)
+        if actual is None:
+            partes = PurePosixPath(ruta).parts
+            # Si el dueño renombró la carpeta, no se recrea la de fábrica a sus espaldas.
+            if len(partes) > 1 and partes[0] != "Habilidades" and not (kit / partes[0]).is_dir():
+                plan["carpeta_ausente"].append(ruta)
+            else:
+                plan["nuevo"].append(ruta)
             continue
-        actual = huella(destino.read_bytes())
         if actual == info["huella"]:
             plan["igual"].append(ruta)
         elif actual in info["anteriores"]:
             plan["reemplazar"].append(ruta)
         else:
             plan["editado"].append(ruta)
+    plan["_visto"] = visto
     return plan
 
 
@@ -172,39 +224,50 @@ def escribir(destino, datos):
 
 
 def aplicar(kit, nueva, plan, trabajo):
-    hechos = []
+    """Respalda y escribe archivo por archivo; anota cada cambio en hechos.txt al momento."""
     respaldo, propuestos = trabajo / "respaldo", trabajo / "propuestos"
-    for ruta in plan["reemplazar"]:
-        destino = kit / ruta
-        copia = respaldo / ruta
-        copia.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(destino, copia)
-    for ruta in plan["reemplazar"] + plan["nuevo"]:
-        escribir(kit / ruta, (nueva / ruta).read_bytes())
-        hechos.append(ruta)
+    trabajo.mkdir(parents=True, exist_ok=True)
+    bitacora = trabajo / "hechos.txt"
+    plan["cambio_durante"] = []
+    for tipo, rutas in (("reemplazado", plan["reemplazar"]), ("nuevo", plan["nuevo"])):
+        for ruta in rutas:
+            destino = dentro(kit, ruta)
+            if estado(destino) != plan["_visto"][ruta]:
+                plan["cambio_durante"].append(ruta)  # alguien lo editó tras el plan
+                continue
+            if tipo == "reemplazado":
+                copia = respaldo / ruta
+                copia.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(destino, copia)
+            escribir(destino, (nueva / ruta).read_bytes())
+            with open(bitacora, "a", encoding="utf-8") as f:
+                f.write(f"{tipo}\t{ruta}\n")
     for ruta in plan["editado"]:
         escribir(propuestos / ruta, (nueva / ruta).read_bytes())
-    lista = kit / MANIFEST
-    if lista.exists() and not lista.is_symlink():
+    lista = dentro(kit, MANIFEST)
+    if lista.is_file():
         copia = respaldo / MANIFEST
         copia.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(lista, copia)
     escribir(lista, (nueva / MANIFEST).read_bytes())
-    return hechos
 
 
-def reportar(plan, nuevas_hab, aplicado, trabajo):
-    n = {k: len(v) for k, v in plan.items()}
+def reportar(plan, nuevas_hab, aplicado, trabajo, nueva, version):
+    n = {k: len(v) for k, v in plan.items() if not k.startswith("_")}
+    print(f"Versión nueva: {version}")
     if aplicado:
-        print(f"Se actualizaron {n['reemplazar']} archivos y se agregaron {n['nuevo']} nuevos.")
+        hechos_r = n["reemplazar"] - sum(r in plan["reemplazar"] for r in plan["cambio_durante"])
+        hechos_n = n["nuevo"] - sum(r in plan["nuevo"] for r in plan["cambio_durante"])
+        print(f"Se actualizaron {hechos_r} archivos y se agregaron {hechos_n} nuevos.")
     else:
         print(f"Se actualizarían {n['reemplazar']} archivos y se agregarían {n['nuevo']} nuevos.")
     print(f"Ya estaban al día: {n['igual']}.")
     for titulo, clave in (("Reemplazar (de fábrica, sin cambios del dueño)", "reemplazar"),
                           ("Nuevos", "nuevo"),
                           ("Editados por el dueño: NO se tocan", "editado"),
-                          ("La versión nueva no los trae completos: no se tocan", "falta_en_nueva")):
-        if plan[clave]:
+                          ("Su carpeta no existe (¿la renombró el dueño?): NO se crean", "carpeta_ausente"),
+                          ("Cambiaron mientras se actualizaba: NO se tocaron", "cambio_durante")):
+        if plan.get(clave):
             print(f"{titulo}:")
             for ruta in plan[clave]:
                 print(f"  - {ruta}")
@@ -212,10 +275,12 @@ def reportar(plan, nuevas_hab, aplicado, trabajo):
         print("Habilidades nuevas, por instalar según Habilidades/arranque.md: " + ", ".join(nuevas_hab))
     if aplicado:
         print(f"Respaldo de lo reemplazado: {trabajo / 'respaldo'}")
+        print(f"Lista de lo que se cambió: {trabajo / 'hechos.txt'}")
         if plan["editado"]:
             print(f"Versión nueva de lo editado, para comparar: {trabajo / 'propuestos'}")
     else:
-        print("No se cambió nada. Para aplicar, vuelve a correr con --aplicar.")
+        print("No se cambió nada en Mi Asistente.")
+        print(f'Para aplicar esta misma versión: --nueva "{nueva}" --aplicar')
 
 
 def main():
@@ -226,7 +291,10 @@ def main():
     origen.add_argument("--descargar", action="store_true", help="Bajarla de GitHub")
     ap.add_argument("--aplicar", action="store_true", help="Hacer los cambios (sin esto, solo plan)")
     a = ap.parse_args()
+    if a.aplicar and a.descargar:
+        ap.error("--aplicar va con --nueva y la ruta que dio el plan, para aplicar lo que el dueño vio")
     kit = a.kit.expanduser().resolve()
+    trabajo = None
     try:
         if not es_kit(kit):
             raise Falla(f"{kit} no parece una carpeta de Mi Asistente (falta AGENTS.md o Habilidades/)")
@@ -243,17 +311,23 @@ def main():
         if nueva == kit:
             raise Falla("la versión nueva es la misma carpeta que Mi Asistente")
         archivos = cargar_lista(nueva)
+        version = huella((nueva / MANIFEST).read_bytes())
         plan = planear(kit, nueva, archivos)
+        if plan["falta_en_nueva"]:
+            raise Falla("la versión nueva está incompleta o alterada ("
+                        + ", ".join(plan["falta_en_nueva"][:5]) + "); no se usó")
         nuevas_hab = habilidades_nuevas(kit, plan)
         if a.aplicar:
             aplicar(kit, nueva, plan, trabajo)
-        reportar(plan, nuevas_hab, a.aplicar, trabajo)
+        reportar(plan, nuevas_hab, a.aplicar, trabajo, nueva, version)
     except Falla as e:
         print(f"No se pudo actualizar: {e}. No se cambió nada.")
         return 2
     except OSError as e:
-        print(f"Se detuvo por un error de archivos ({e}). Revisa el respaldo en .trabajo/ "
-              "antes de seguir.")
+        print(f"Se detuvo a medias por un error de archivos ({e}).")
+        if trabajo is not None:
+            print(f"Lo que sí se cambió está en {trabajo / 'hechos.txt'}; "
+                  f"el respaldo, en {trabajo / 'respaldo'}.")
         return 2
     return 0
 

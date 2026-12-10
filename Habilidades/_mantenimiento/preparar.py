@@ -127,6 +127,10 @@ def factory_paths(root):
 
 def history(root, path):
     """Huellas de todas las versiones de un archivo que alguna vez estuvieron en git."""
+    shallow = subprocess.check_output(
+        ["git", "-C", str(root), "rev-parse", "--is-shallow-repository"]).decode().strip()
+    if shallow == "true":
+        raise ValueError("Clon superficial: sin historial completo se perderían huellas viejas")
     commits = subprocess.check_output(
         ["git", "-C", str(root), "log", "--format=%H", "--", path]).decode().split()
     hashes = set()
@@ -139,12 +143,25 @@ def history(root, path):
     return hashes
 
 
+def staged(root, path):
+    # Los bytes del índice son los que publica GitHub (sin conversión de fin de línea local).
+    return subprocess.check_output(["git", "-C", str(root), "show", f":{path}"])
+
+
 def manifest(root):
     root = Path(root).resolve()
+    try:  # conserva huellas ya distribuidas aunque el historial local no las tenga
+        old = json.loads((root / MANIFEST).read_text(encoding="utf-8"))["archivos"]
+    except (OSError, ValueError, KeyError):
+        old = {}
     files = {}
     for path in factory_paths(root):
-        actual = huella(read_file(root, path))
-        files[path] = {"huella": actual, "anteriores": sorted(history(root, path) - {actual})}
+        actual = huella(staged(root, path))
+        prev = set(old.get(path, {}).get("anteriores", []))
+        if old.get(path, {}).get("huella"):
+            prev.add(old[path]["huella"])
+        files[path] = {"huella": actual,
+                       "anteriores": sorted((history(root, path) | prev) - {actual})}
     return {"formato": 1, "archivos": files}
 
 

@@ -75,12 +75,16 @@
    "huella": "f2ff2768757c2885"
   },
   "Habilidades/actualizar/SKILL.md": {
-   "anteriores": [],
-   "huella": "fe286fae1c31ee3f"
+   "anteriores": [
+    "fe286fae1c31ee3f"
+   ],
+   "huella": "03b1c2526f416d67"
   },
   "Habilidades/actualizar/actualizar.py": {
-   "anteriores": [],
-   "huella": "37502903194d8cd8"
+   "anteriores": [
+    "37502903194d8cd8"
+   ],
+   "huella": "81ee4fbf6f602531"
   },
   "Habilidades/arranque.md": {
    "anteriores": [
