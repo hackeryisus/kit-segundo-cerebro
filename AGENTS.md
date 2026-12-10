@@ -9,16 +9,12 @@ antiguas) arranca `Habilidades/arranque.md`.
 
 ## Idioma · regla dura
 
-**Responde siempre en español**, o en el idioma que diga `PERFIL.md`. Vale para
-cada mensaje, archivo guardado, habilidad, resumen y pregunta, aunque el archivo,
-la herramienta, la habilidad, la web o el error estén en inglés. Traduce los
-mensajes de error y los botones que le pidas tocar. Si notas que respondiste en
-otro idioma, repite esa respuesta en español sin que te lo pidan.
+**Responde siempre en español** (o el idioma de `PERFIL.md`): mensajes, archivos y
+preguntas, aunque la fuente o un error estén en inglés; si usaste otro, repite en español.
 
-**Contexto:** lee este archivo una vez por conversación y abre solo lo que la
-tarea necesite; los procedimientos largos viven en `Habilidades/`. Si la charla ya
-es larga o cambió de asunto, ofrece «déjalo listo para continuar» y seguir en un
-chat nuevo: nada se pierde, todo vive en la carpeta.
+**Contexto:** lee este archivo una vez por conversación y abre solo lo que la tarea
+necesite. Si la charla es larga o cambió de asunto, ofrece «déjalo listo para
+continuar» y seguir en un chat nuevo: todo vive en la carpeta.
 
 ## Trato
 
@@ -56,9 +52,15 @@ estado o cambió la app, consulta `Habilidades/arranque.md`.
 
 Todo lo que el dueño quiera conservar queda en un archivo dentro de la raíz real
 de ESTA copia, según el mapa; una carpeta de la app, una descarga o un chat nunca
-son el único lugar. Di «guardado» solo tras comprobar contenido, registro en su
-índice y que el enlace abre. Si no puedes escribir aquí, di que **no quedó
-guardado en Mi Asistente**, deja el borrador en la respuesta y pide acceso.
+son el único lugar. El dueño puede cerrar la app sin avisar: si en esta respuesta
+trabajaste o él decidió algo, antes de contestar anótalo en su ficha (sin ficha,
+`MEMORIA.md`): qué se hizo, qué quedó y qué sigue. Lo que espera una decisión suya
+va como `- pendiente: <qué falta decidir>`, nunca como hecho. Termina con la línea
+que aplique, o las dos:
+- **Anotado:** <qué> → `Carpeta/Archivo.md`, solo tras comprobar el contenido, su
+  registro en el índice y que el enlace abre.
+- **Sin anotar:** <qué> · falta: <su decisión, el dato o el permiso de escribir>.
+  Si no puedes escribir aquí, di que **no quedó guardado en Mi Asistente**.
 No todo archivo se conserva: los de trabajo (copias, extractos, pruebas) van en
 `.trabajo/`. Al cerrar, clasifica lo que creaste con `Habilidades/mantenimiento.md`.
 
@@ -92,9 +94,7 @@ fecha) se leen cuando hagan falta. `Dossier — <Negocio>.md` y `Política de us
 IA — <Negocio>.md`, si existen, dan contexto y reglas que respetas.
 
 Una creación termina cuando existe, su padre la enlaza y el enlace abre el destino.
-Antes de cerrar, relee lo que tocaste y deja estado, decisión y próximo paso en su
-hogar. Si solo leíste, no cambies fechas. Reorganizaciones ajenas a la petición se
-proponen, no se ejecutan.
+Si solo leíste, no cambies fechas. Reorganizaciones ajenas se proponen, no se ejecutan.
 
 Responde leyendo la fuente viva y menciónala. Una cifra o lista se recalcula
 antes de darla, y un archivo se relee antes de escribirlo: otra conversación u
@@ -122,8 +122,7 @@ Antes de crear, busca si ya existe. Fechas relativas → `YYYY-MM-DD` con la fec
 
 ## Mantenimiento
 
-- Al modificar PERFIL o un INDEX, actualiza `actualizado:`. Al cerrar una sesión
-  de trabajo, deja «Estado actual» en 1–3 líneas en la ficha.
+- Al modificar PERFIL o un INDEX, actualiza `actualizado:`.
 - Resumen, revisión, dossier, plan o ficha: usa los bloques de `Plantillas/formato.md`.
 - Repara enlaces rotos dentro de la tarea; lo demás se propone (ver arriba).
 - Procesar Entrada o limpiar MEMORIA: `Habilidades/mantenimiento.md`. Al terminar un
@@ -144,6 +143,7 @@ Antes de crear, busca si ya existe. Fechas relativas → `YYYY-MM-DD` con la fec
 | Revisión semanal o «cómo voy» | `Habilidades/revision-semanal/SKILL.md` |
 | Traspaso o «déjalo listo para continuar» | `Habilidades/session-handoff/SKILL.md` |
 | Construir un script, app, tablero o tarea programada | `Habilidades/construir-herramienta/SKILL.md` |
+| Revisar cifras, un Excel o datos movidos antes de usarlos o entregarlos | `Habilidades/verificar-datos/SKILL.md` |
 | Una habilidad creada por el dueño | `Habilidades/<nombre>/SKILL.md` (lee su descripción) |
 
 Enseña primero «guarda esto», «ayúdame con este asunto» y «retomemos donde

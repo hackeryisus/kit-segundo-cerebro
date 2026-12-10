@@ -7,7 +7,8 @@ import subprocess
 import zipfile
 
 SKILLS = ("construir-herramienta", "dossier-inicial", "grill-me", "mi-voz",
-          "resumen-accionable", "revision-semanal", "session-handoff")
+          "resumen-accionable", "revision-semanal", "session-handoff",
+          "verificar-datos")
 CORE = (
     # La guía viaja solo en PDF; su fuente HTML vive en _mantenimiento y no se
     # empaqueta (dos versiones de la misma guía confundían a los clientes).
