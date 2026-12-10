@@ -36,7 +36,8 @@ Si copiaste, moviste, filtraste, juntaste o transformaste datos, compara la fuen
 con el resultado:
 - Mismo número de registros, o la diferencia explicada: cuántos y por qué.
 - Un total de control: la suma de una columna de montos y la cuenta de una clave
-  (cliente, folio) coinciden entre fuente y resultado.
+  (cliente, folio) coinciden con la parte de la fuente que debía llegar (si
+  filtraste por mes, compáralo con ese mes de la fuente, no con todo).
 - Tres registros al azar, revisados campo por campo contra la fuente.
 - En un cruce: cuántos no encontraron pareja y cuántos aparecieron dos veces.
 
@@ -57,11 +58,13 @@ En una hoja que el dueño mantendrá (Excel o Google Sheets), comprueba:
   control que la fuente.
 - Cada cifra que sale de otras es una fórmula, no un valor pegado. Para listar los
   números escritos a mano: `--resultados "Resumen,Totales"` con las hojas de resultados.
-- Cero errores (#REF!, #NAME?, #DIV/0!, #N/A, #VALUE!). Si el script reporta
-  fórmulas sin valor calculado, ábrelo en Excel o recalcúlalo antes de juzgar.
-- Si aparecen funciones solo de Excel 365 (XLOOKUP, FILTER, UNIQUE…) y el dueño no
-  lo tiene, avísalo.
-- Agrega una fila de prueba a los datos, confirma que los totales cambian y quítala.
+- Cero errores (#REF!, #NAME?, #DIV/0!, #N/A, #VALUE!). El script lee los valores
+  guardados: si reporta fórmulas sin valor o cálculo manual, recalcula antes de
+  juzgar. Aun sin errores, comprueba dos resultados contra los datos.
+- Si aparecen funciones nuevas (XLOOKUP, FILTER, UNIQUE…), pregunta qué Excel usa
+  el dueño: en 2019 o anterior no abren.
+- En una copia de trabajo, nunca en el original, agrega una fila de prueba a los
+  datos y confirma que los totales cambian. Si no puedes copiarlo, di que no se probó.
 - Si el archivo ya tenía fórmulas suyas, siguen iguales: revísalas antes y después.
 
 ## 5 · Cómo lo reportas
